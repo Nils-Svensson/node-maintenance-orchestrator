@@ -102,6 +102,14 @@ func (s *MaintenanceService) drainNode(ctx context.Context, plan *v1alpha1.NodeM
 	return outcome, nil
 }
 
+// TODO(KEP-4563): when the EvictionRequest API (evictionrequest.lifecycle.k8s.io) graduates to
+// beta with workload-controller responder support, replace evictPod with an EvictionRequest
+// create/watch loop. Benefits: single-replica PDB blocks self-resolve (the owning controller acts
+// as a responder and reschedules before signalling completion), cancellation is a clean
+// spec.intent=Withdrawn rather than force-delete, and responder heartbeat/expectedCompletionTime
+// gives richer DrainBlocked status. The pdbBlocked error path and bestEffort option become
+// largely redundant once responders are in place. Track: https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/4563-eviction-request-api
+
 // evictPod sends an eviction request for a pod. If gracePeriodSeconds is non-nil
 // it overrides the pod's terminationGracePeriodSeconds.
 func (s *MaintenanceService) evictPod(ctx context.Context, pod *corev1.Pod, gracePeriodSeconds *int64) error {
